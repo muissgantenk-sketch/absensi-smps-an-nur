@@ -1,0 +1,47 @@
+
+name: Build APK Absensi SMPS An Nur
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build.yml'
+      - '*.zip'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil file proyek
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Ekstrak proyek Android
+        run: |
+          mkdir build-src
+          ARCHIVE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          test -n "$ARCHIVE"
+          unzip -q "$ARCHIVE" -d build-src
+          PROJECT_DIR=$(dirname "$(find build-src -name settings.gradle -print -quit)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Bangun APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Simpan hasil APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: APK-Absensi-SMPS-AN-NUR
+          path: build-src/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
